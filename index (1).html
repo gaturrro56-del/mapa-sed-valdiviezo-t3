@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mapa de las 23 SED de Valdiviezo</title>
+<meta name="description" content="Mapa interactivo de las 23 subestaciones de distribución (SED) de la urbanización Valdiviezo, en Ate. Rojo: se modifica. Amarillo: privada. Verde: no se modifica. Al tocar un punto se abren los datos del proyecto S1.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#eef1f4;--surf:#fff;--ink:#16263a;--mut:#5b6b7d;--line:#cfd7e0;--grid:#dde4eb;--env:#3b6fa8;--r:#d33a2c;--y:#e8a900;--g:#2a9a58;--focus:#1d5fd1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a26;--surf:#152234;--ink:#e6edf5;--mut:#93a4b8;--line:#2a3b52;--grid:#1c2b3d;--env:#6aa6e6;--r:#ff6a5a;--y:#f2b928;--g:#43c27a;--focus:#7db1ff}}
+:root[data-theme="dark"]{--bg:#0f1a26;--surf:#152234;--ink:#e6edf5;--mut:#93a4b8;--line:#2a3b52;--grid:#1c2b3d;--env:#6aa6e6;--r:#ff6a5a;--y:#f2b928;--g:#43c27a;--focus:#7db1ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--bg)}
+body{font:14px/1.45 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+*{box-sizing:border-box}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100%}
+.map{position:relative;min-height:0;overflow:hidden}
+#m{position:absolute;inset:0;background:var(--bg);font:inherit}
+.mk{stroke:#fff;stroke-width:2;fill-opacity:1}.mk.r{fill:var(--r)}.mk.y{fill:var(--y)}.mk.g{fill:var(--g)}.mk.sel{stroke:#1d5fd1;stroke-width:4}
+path.ev{fill:#33c3f0;fill-opacity:.07;stroke:#33c3f0;stroke-width:2;stroke-dasharray:8 6}
+.lt{background:var(--surf);color:var(--ink);border:1px solid var(--line);font:600 12px "IBM Plex Sans",system-ui,sans-serif;padding:1px 6px;box-shadow:none}.lt:before{display:none}
+.top{z-index:1000;position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.top>*{pointer-events:auto}
+.ttl{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-weight:600}
+.ttl small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.lg{display:flex;gap:6px;flex-wrap:wrap}
+.lg button{display:flex;gap:7px;align-items:center;background:var(--surf);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+.lg button[aria-pressed="false"]{opacity:.45}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.dr{background:var(--r)}.dy{background:var(--y)}.dg{background:var(--g)}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+aside{background:var(--surf);border-left:1px solid var(--line);overflow:auto;padding:16px 18px 20px;min-height:0}
+h1{font-size:18px;margin:0 0 2px;line-height:1.25}
+.sub{color:var(--mut);margin:0 0 12px}
+.pill{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 8px;font-weight:600;margin-bottom:8px}
+h2{font-size:13px;margin:16px 0 4px;color:var(--mut);font-weight:600}
+dl{margin:0;display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:5px 12px}
+dt{color:var(--mut)}dd{margin:0}
+.nb{border-left:3px solid var(--env);padding:2px 0 2px 10px;margin:14px 0 0}
+.src{color:var(--mut);font-size:12px;margin-top:16px}
+.ls{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.ls button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:5px;padding:2px 7px;font:inherit;font-size:12px;cursor:pointer;display:flex;gap:5px;align-items:center}
+.ls .dot{width:8px;height:8px}
+.ls button[aria-current="true"]{border-color:var(--ink);font-weight:600}
+@media (max-width:760px){.lg button{padding:4px 8px;font-size:12px}.app{grid-template-columns:1fr;grid-template-rows:minmax(0,54%) minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}.nt{top:auto;bottom:80px}</style>
+</head>
+<body>
+<div class="app">
+ <div class="map">
+  <div id="m" role="application" aria-label="Mapa de las 23 SED de Valdiviezo"></div>
+  <div class="top">
+   <div class="ttl">Valdiviezo (Ate)<small>23 SED · proyecto S1</small></div>
+   <div class="lg" id="lg"></div>
+   <div class="lg" id="bs"><button data-b="sat" aria-pressed="true">Satélite</button><button data-b="cal" aria-pressed="false">Calles</button></div>
+  </div>
+ </div>
+ <aside id="pn" aria-live="polite"></aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// code, latitud, longitud (OSINERGMIN, SED.csv), estado, grupo, kVA actual, kW actual, kW 2035, kVA requeridos, carga 2035 (%), detalle
+const P="DELCROSA PMT";
+const S=[
+["00727S",-12.061017,-76.995623,"r",1,"630","555,27","666,32","740,4","117,5",{a:"Pasar a caseta",sp:"130,4",cp:"60,2",t:"2 × 630 kVA (1 260 kVA)",mo:"Caseta · DELCROSA convencional en aceite",i:"1 581 / 1 653 A · 39,5 kA por unidad",ip:"MasterPact MTZ2-20 H1 2 000 A, uno por transformador",b:"8 salidas · 243 A por salida",cb:"2 × 300 mm² NAYY por fase (121,5 A por cable)",mc:"ComPacT NSX400N 320 A",n:"Sin paralelo permanente: el acoplamiento de barras queda normalmente abierto. Con una unidad fuera de servicio llegaría a 121,2 % de carga."}],
+["05517C",-12.059987,-76.991115,"r",1,"400","369,05","442,86","492,1","123,0",{a:"Pasar a pedestal",sp:"136,3",cp:"80,0",t:"1 × 630 kVA",mo:"Pedestal · "+P,i:"1 581 / 1 653 A · 39,5 kA",ip:"MasterPact MTZ2-20 H1 2 000 A",b:"4 salidas · 323 A por salida",cb:"2 × 300 mm² NAYY por fase (161,5 A por cable)",mc:"ComPacT NSX400N 400 A",n:"Queda justo en el límite de 80,0 %: sin margen de crecimiento."}],
+["02328A",-12.063386,-76.995179,"r",1,"630","619,90","743,88","826,5","131,2",{a:"Pasar a caseta",sp:"138,7",cp:"65,9",t:"2 × 630 kVA (1 260 kVA)",mo:"Caseta · DELCROSA convencional en aceite",i:"1 581 / 1 653 A · 39,5 kA por unidad",ip:"MasterPact MTZ2-20 H1 2 000 A, uno por transformador",b:"8 salidas propuestas · 271 A por salida",cb:"2 × 300 mm² NAYY por fase (135,5 A por cable)",mc:"ComPacT NSX400N 320 A",n:"Hoy hay 3 salidas publicadas y se proponen 8: esa reconfiguración debe verificarse con Luz del Sur. Con una unidad fuera de servicio llegaría a 132,7 %."}],
+["10678A",-12.063198,-76.996301,"r",1,"400","405,06","486,07","540,1","135,0",{a:"Pasar a caseta",sp:"135,0",cp:"42,9",t:"2 × 630 kVA (1 260 kVA)",mo:"Caseta · DELCROSA convencional en aceite",i:"1 581 / 1 653 A · 39,5 kA por unidad",ip:"MasterPact MTZ2-20 H1 2 000 A, uno por transformador",b:"4 salidas · 355 A por salida",cb:"2 × 300 mm² NAYY por fase (177,5 A por cable)",mc:"ComPacT NSX400N 400 A",n:"Sus salidas no están todas detalladas en OpenDSS: las secciones son preliminares. Con una unidad fuera de servicio llegaría a cerca de 86,0 %."}],
+["10390A",-12.063776,-76.994319,"r",1,"250","246,80","296,16","329,1","131,6",{a:"Pasar a pedestal",sp:"131,6",cp:"52,2",t:"1 × 630 kVA",mo:"Pedestal · "+P,i:"1 581 / 1 653 A · 39,5 kA",ip:"MasterPact MTZ2-20 H1 2 000 A",b:"2 salidas · 432 A por salida",cb:"2 × 300 mm² NAYY por fase (216,0 A por cable)",mc:"ComPacT NSX630N 500 A",n:"432 A por salida frente a 405 A de referencia del NAYY de 300 mm²: el dimensionamiento queda por validar. Se modela como carga concentrada."}],
+["03297A",-12.061353,-76.989617,"r",2,"250","177,36","212,83","236,5","94,6",{a:"Pasar a pedestal",sp:"97,5",cp:"60,5",t:"1 × 400 kVA",mo:"Pedestal · "+P,i:"1 004 / 1 050 A · 25,1 kA",ip:"MasterPact MTZ1-12 H2 1 250 A",b:"4 salidas · 155 A por salida",cb:"1 × 185 mm² NAYY por fase (155,0 A)",mc:"ComPacT NSX250N 160 A"}],
+["05341C",-12.058299,-76.993355,"r",2,"160","106,40","127,68","141,9","88,7",{a:"Pasar a pedestal",sp:"91,9",cp:"58,4",t:"1 × 250 kVA",mo:"Pedestal · "+P,i:"628 / 656 A · 15,7 kA",ip:"MasterPact MTZ1-08 H1 800 A",b:"3 salidas · 124 A por salida",cb:"1 × 185 mm² NAYY por fase (124,0 A)",mc:"ComPacT NSX250N 160 A"}],
+["03222A",-12.060276,-76.989519,"r",2,"43","26,97","32,36","36,0","83,6",{a:"Pasar a pedestal",sp:"83,6",cp:"36,0",t:"1 × 100 kVA",mo:"Pedestal · "+P,i:"251 / 262 A · 6,3 kA",ip:"ComPacT NSX400N 320 A",b:"2 salidas · 47 A por salida",cb:"1 × 70 mm² NAYY por fase (47,0 A)",mc:"ComPacT NSX100F 63 A",n:"El transformador actual de 43 kVA no es comercial: se sustituye por 100 kVA, la menor potencia de la serie pedestal."}],
+["11827A",-12.063652,-76.995214,"r",3,"250","153,17","183,80","204,2","81,7",{a:"Pasar a pedestal",sp:"81,7",cp:"51,1",t:"1 × 400 kVA",mo:"Pedestal · "+P,i:"1 004 / 1 050 A · 25,1 kA",ip:"MasterPact MTZ1-12 H2 1 250 A",b:"4 salidas · 134 A por salida",cb:"1 × 185 mm² NAYY por fase (134,0 A)",mc:"ComPacT NSX250N 160 A",n:"Recorrido de referencia de 830 m: falta calcular la caída de tensión, que podría exigir mayor sección o cables en paralelo. No está detallada en OpenDSS."}],
+["10729A",-12.062887,-76.989475,"r",4,"400","286,57","343,88","382,1","95,5",{a:"Pasar a pedestal",sp:"101,5",cp:"61,6",t:"1 × 630 kVA",mo:"Pedestal · "+P,i:"1 581 / 1 653 A · 39,5 kA",ip:"MasterPact MTZ2-20 H1 2 000 A",b:"4 salidas · 251 A por salida",cb:"2 × 300 mm² NAYY por fase (125,5 A por cable)",mc:"ComPacT NSX400N 320 A"}],
+["65199X",-12.062848,-76.988562,"y",1,"990","99,00","118,80","132,0","13,3"],
+["00323M",-12.061271,-76.989609,"y",2,"350","35,00","42,00","46,7","13,3"],
+["07074M",-12.063795,-76.994220,"y",2,"315","31,50","37,80","42,0","13,3"],
+["00334M",-12.063445,-76.989492,"y",3,"550","55,00","66,00","73,3","13,3"],
+["75118U",-12.063017,-76.989501,"y",3,"500","50,00","60,00","66,7","13,3"],
+["65784X",-12.062446,-76.993597,"y",3,"1 300","130,00","156,00","173,3","13,3"],
+["65133X",-12.062416,-76.993653,"y",3,"315","31,50","37,80","42,0","13,3"],
+["07872M",-12.063589,-76.989492,"y",4,"300","30,00","36,00","40,0","13,3"],
+["07650M",-12.063106,-76.996286,"y",4,"880","88,00","105,60","117,3","13,3"],
+["07877M",-12.063263,-76.996305,"y",4,"400","40,00","48,00","53,3","13,3"],
+["07905M",-12.063353,-76.996316,"y",4,"250","25,00","30,00","33,3","13,3"],
+["00773S",-12.062429,-76.993518,"g",3,"1 030","467,01","560,41","622,7","60,5",{sp:"64,1",cp:"62,3",n:"Conserva su transformador. El modelo refuerza sus 10 salidas de baja tensión con 1 × 300 mm² NAYY (164 A por salida), fuera del presupuesto de las diez SED que se modifican [VERIFICAR]."}],
+["10522A",-12.061869,-76.988812,"g",2,"250","79,60","95,52","106,1","42,5"]
+];
+const NM={r:"Se modifica",y:"Privada (de un tercero)",g:"No se modifica"};
+const DOT={r:"dr",y:"dy",g:"dg"};
+const $=id=>document.getElementById(id);
+let sel=null,hov=null,on={r:1,y:1,g:1};
+
+const map=L.map("m",{zoomControl:false,maxZoom:20,minZoom:12});
+L.control.zoom({position:"bottomright",zoomInText:"+",zoomOutText:"−"}).addTo(map);
+L.control.scale({imperial:false,position:"bottomleft"}).addTo(map);
+const base={
+ sat:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,maxNativeZoom:19,attribution:"Imágenes © Esri, Maxar, Earthstar Geographics"}),
+ cal:L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,maxNativeZoom:19,attribution:"© colaboradores de OpenStreetMap"})
+};
+let cur="sat";base.sat.addTo(map);
+$("bs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.dataset.b===cur)return;map.removeLayer(base[cur]);cur=b.dataset.b;base[cur].addTo(map).bringToBack();[...$("bs").children].forEach(x=>x.setAttribute("aria-pressed",x===b))});
+
+// contorno referencial: envolvente de las 23 SED con 60 m de margen
+function hull(p){p=p.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const q of p){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}for(const q of p.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}return lo.slice(0,-1).concat(up.slice(0,-1))}
+const dl=60/111320,dn=dl/Math.cos(S[0][1]*Math.PI/180),pts=[];
+S.forEach(s=>{for(let a=0;a<12;a++)pts.push([s[2]+dn*Math.cos(a*Math.PI/6),s[1]+dl*Math.sin(a*Math.PI/6)])});
+L.polygon(hull(pts).map(q=>[q[1],q[0]]),{className:"ev",interactive:false}).addTo(map);
+
+// puntos: privadas y verdes debajo, rojas encima
+const grp={y:L.layerGroup(),g:L.layerGroup(),r:L.layerGroup()},mk={};
+["y","g","r"].forEach(c=>grp[c].addTo(map));
+S.slice().sort((a,b)=>"ygr".indexOf(a[3])-"ygr".indexOf(b[3])).forEach(s=>{
+ const m=L.circleMarker([s[1],s[2]],{radius:8,className:"mk "+s[3],bubblingMouseEvents:false});
+ m.bindTooltip(s[0],{permanent:true,direction:"right",offset:[10,0],className:"lt"});
+ m.on("click",()=>pick(s[0]));
+ m.on("mouseover",()=>{hov=s[0];lab()});m.on("mouseout",()=>{hov=null;lab()});
+ grp[s[3]].addLayer(m);mk[s[0]]={m,s};
+});
+function lab(){const z=map.getZoom();
+ for(const id in mk){const {m,s}=mk[id];if(!map.hasLayer(m))continue;
+  const el=m.getElement();if(el)el.classList.toggle("sel",id===sel);
+  m.setRadius(id===sel?12:8);
+  (s[3]==="r"||z>=18||id===sel||id===hov)?m.openTooltip():m.closeTooltip()}
+ if(sel&&map.hasLayer(mk[sel].m))mk[sel].m.bringToFront()}
+map.on("zoomend",()=>{lab();if(sel)render()});
+map.fitBounds(S.map(s=>[s[1],s[2]]),{padding:[70,70]});
+
+// leyenda con filtros
+const cnt={r:0,y:0,g:0};S.forEach(s=>cnt[s[3]]++);
+$("lg").innerHTML=["r","y","g"].map(c=>'<button aria-pressed="true" data-c="'+c+'"><span class="dot '+DOT[c]+'"></span>'+NM[c]+" · "+cnt[c]+"</button>").join("");
+$("lg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const c=b.dataset.c;on[c]=on[c]?0:1;b.setAttribute("aria-pressed",!!on[c]);on[c]?grp[c].addTo(map):map.removeLayer(grp[c]);lab()});
+
+// panel
+const row=(a,b)=>"<dt>"+a+"</dt><dd>"+b+"</dd>";
+const chip=s=>'<button data-id="'+s[0]+'"'+(s[0]===sel?' aria-current="true"':"")+'><span class="dot '+DOT[s[3]]+'"></span>'+s[0]+"</button>";
+function chips(){return '<h2>Todas las SED</h2><div class="ls">'+["r","y","g"].map(c=>S.filter(s=>s[3]===c).map(chip).join("")).join("")+"</div>"}
+function near(id){const p=map.latLngToContainerPoint(mk[id].m.getLatLng());return S.filter(q=>q[0]!==id&&on[q[3]]&&map.latLngToContainerPoint([q[1],q[2]]).distanceTo(p)<20)}
+function pick(id){sel=id;lab();render();const m=mk[id].m;if(!map.getBounds().pad(-.1).contains(m.getLatLng()))map.panTo(m.getLatLng())}
+function render(){
+ let h="";
+ if(!sel){
+  h='<h1>Proyecto S1 en Valdiviezo</h1><p class="sub">Toca un punto del mapa para ver sus datos.</p><dl>'+
+   row("Se modifican","10 SED de Luz del Sur: 3 casetas y 7 pedestales")+
+   row("Transformadores","13 unidades nuevas, 6 820 kVA en total")+
+   row("Carga en 2035","Sin proyecto, de 81,7 % a 138,7 %; con proyecto, de 36,0 % a 80,0 % (OpenDSS)")+
+   row("Privadas","11 SED de terceros, sin cambios")+
+   row("No se modifican","2 SED de Luz del Sur (00773S y 10522A)")+"</dl>";
+ }else{
+  const s=S.find(q=>q[0]===sel),c=s[3],e=s[10]||{},nb=near(sel);
+  h='<span class="pill"><span class="dot '+DOT[c]+'"></span>'+NM[c]+"</span><h1>SED "+s[0]+'</h1><p class="sub">'+(c==="r"?e.a+" · ":"")+(c==="y"?"Propiedad de un tercero":"Luz del Sur")+" · grupo "+s[4]+"</p>";
+  if(nb.length)h+='<p class="nb">Muy cerca en el mapa: <span class="ls" style="display:inline-flex">'+nb.map(chip).join("")+"</span></p>";
+  if(c==="r"){
+   h+="<h2>Transformador</h2><dl>"+row("Actual",s[5]+" kVA")+row("Propuesto",e.t+"<br>"+e.mo)+"</dl>"+
+   "<h2>Carga en 2035 (OpenDSS)</h2><dl>"+row("Sin proyecto",e.sp+" %")+row("Con proyecto","<b>"+e.cp+" %</b>")+row("Demanda",s[7]+" kW (hoy "+s[6]+" kW)")+row("Potencia requerida",s[8]+" kVA")+"</dl>"+
+   "<h2>Equipos referenciales</h2><dl>"+row("Interruptor principal",e.ip)+row("In 230 / 220 V · Icc",e.i)+row("Salidas de baja tensión",e.b)+row("Cable",e.cb)+row("Interruptor de salida",e.mc)+"</dl>";
+  }else{
+   h+="<h2>Datos</h2><dl>"+row("Potencia instalada",s[5]+" kVA")+row("Demanda hoy",s[6]+" kW")+row("Demanda 2035",s[7]+" kW")+row("Potencia requerida",s[8]+" kVA")+row("Carga 2035",s[9]+" %"+(e.sp?" (OpenDSS: "+e.sp+" %, con proyecto "+e.cp+" %)":""))+row("Acción","Mantener"+(c==="y"?" (provisional)":""))+"</dl>";
+   if(c==="y")h+='<p class="nb">La demanda reportada es la décima parte de la potencia instalada. No es una medición y debe validarse.</p>';
+  }
+  if(e.n)h+='<p class="nb">'+e.n+"</p>";
+  h+='<p class="src">Coordenadas: '+s[1].toFixed(5)+", "+s[2].toFixed(5)+". Fuente: informe S1 Rev. 04, Tablas 13, 33, 55, 63 y 64. Selección referencial, sujeta a confirmación de Luz del Sur.</p>";
+ }
+ h+=chips()+'<p class="src">Ubicación según las coordenadas de OSINERGMIN (archivo SED.csv): son referenciales y no un levantamiento en campo. El contorno celeste envuelve las 23 SED con 60 m de margen; el límite oficial de la urbanización queda por verificar. Fondos: Esri y OpenStreetMap.</p>';
+ $("pn").innerHTML=h;
+}
+$("pn").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b)pick(b.dataset.id)});
+render();lab();
+</script>
+</body>
+</html>
